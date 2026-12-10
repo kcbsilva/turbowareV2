@@ -54,7 +54,7 @@ export async function middleware(req: NextRequest) {
   ]
 
   const isClientApi = pathname.startsWith('/api/client/') &&
-    !PUBLIC_CLIENT_PATHS.some((p) => pathname.startsWith(p))
+    !PUBLIC_CLIENT_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))
 
   if (isClientDashboard || isClientApi) {
     const token = req.cookies.get(CLIENT_COOKIE_NAME)?.value
@@ -64,11 +64,11 @@ export async function middleware(req: NextRequest) {
     }
     try {
       const { payload } = await jwtVerify(token, getJwtSecret())
-      if (payload.role !== 'client') throw new Error()
+      if (payload.role !== 'client' || typeof payload.clientId !== 'string') throw new Error()
 
       // Forward clientId to API handlers via header
       const reqHeaders = new Headers(req.headers)
-      reqHeaders.set('x-client-id', payload.clientId as string)
+      reqHeaders.set('x-client-id', payload.clientId)
       return NextResponse.next({ request: { headers: reqHeaders } })
     } catch {
       if (isClientApi) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -78,7 +78,9 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  return NextResponse.next()
+  const reqHeaders = new Headers(req.headers)
+  reqHeaders.delete('x-client-id')
+  return NextResponse.next({ request: { headers: reqHeaders } })
 }
 
 export const config = {

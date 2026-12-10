@@ -11,11 +11,9 @@ import { reconcileSubscriptionLicenseSync } from '@/lib/billing'
  */
 export async function GET(req: NextRequest) {
   const clientApiKey = process.env.CLIENT_API_KEY
-  if (clientApiKey) {
-    const auth = req.headers.get('authorization')
-    if (!auth || auth !== `Bearer ${clientApiKey}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+  const auth = req.headers.get('authorization')
+  if (!clientApiKey || auth !== 'Bearer ' + clientApiKey) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   const slug = (req.nextUrl.searchParams.get('tenantSlug') ?? '').trim().toLowerCase()
